@@ -1047,12 +1047,14 @@
         </button>
       </form>
 
+      <!--
       <div class="wishes-list" id="wishes-list">
         <div class="wish-item">
           <strong>¡Feliz Cumple!</strong>
           <p>Que disfrutes cada instante de tu noche soñada bajo las estrellas. ✨</p>
         </div>
       </div>
+      -->
     </section>
 
     <!-- REGALO / TRANSFERENCIA -->
@@ -1346,11 +1348,14 @@
 
     document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
 
-   // 6. MENSAJES PARA ELUNEY (Google Sheets + respaldo local)
+   // 6. MENSAJES PARA ELUNEY (solo envío privado a Google Sheets)
     const SHEETS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbzwq5a8x3u0kuCNUU68t4nYbYzECvcapJdA-Vg_Lh8MmNFbEADq5aHPsez49m1xWFYJsA/exec';
     const wishForm = document.getElementById('wish-form');
-    const wishesList = document.getElementById('wishes-list');
     const wishSubmitBtn = wishForm.querySelector('button[type="submit"]');
+
+    /*
+    // --- DESACTIVADO: lectura y visualización pública de mensajes ---
+    const wishesList = document.getElementById('wishes-list');
 
     function createWishElement(name, text) {
       const div = document.createElement('div');
@@ -1365,6 +1370,7 @@
     }
 
     function renderWishes(items) {
+      if (!wishesList) return;
       const welcomeCard = createWishElement(
         '¡Feliz Cumple!',
         'Que disfrutes cada instante de tu noche soñada bajo las estrellas. ✨'
@@ -1396,6 +1402,7 @@
         // Si falla la red, se mantiene el respaldo local
       }
     }
+    */
 
     wishForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1406,28 +1413,32 @@
       const localSaved = JSON.parse(localStorage.getItem('eluney_wishes') || '[]');
       localSaved.unshift({ name, text });
       localStorage.setItem('eluney_wishes', JSON.stringify(localSaved));
-      renderWishes(localSaved);
       wishForm.reset();
 
-      if (!SHEETS_WEBAPP_URL || SHEETS_WEBAPP_URL.includes('CAMBIAR_')) return;
-
+      const originalBtnHTML = wishSubmitBtn.innerHTML;
       wishSubmitBtn.disabled = true;
-      try {
-        await fetch(SHEETS_WEBAPP_URL, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ name, text })
-        });
-        setTimeout(loadWishesFromSheets, 900);
-      } catch (err) {
-        // Queda guardado en localStorage aunque falle el envío
-      } finally {
-        wishSubmitBtn.disabled = false;
+      wishSubmitBtn.innerHTML = '<i class="fa-solid fa-check"></i> ¡Mensaje enviado!';
+
+      if (SHEETS_WEBAPP_URL && !SHEETS_WEBAPP_URL.includes('CAMBIAR_')) {
+        try {
+          await fetch(SHEETS_WEBAPP_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ name, text })
+          });
+        } catch (err) {
+          // Queda guardado en localStorage aunque falle el envío
+        }
       }
+
+      setTimeout(() => {
+        wishSubmitBtn.innerHTML = originalBtnHTML;
+        wishSubmitBtn.disabled = false;
+      }, 2500);
     });
 
-    loadWishesFromSheets();
+    // loadWishesFromSheets();
 
 // 7. CONFIRMACIÓN POR WHATSAPP (estilo Maca y Gustavo, sin nota alimentaria)
     const rsvpForm = document.getElementById('rsvp-form');
